@@ -1,0 +1,109 @@
+# ShopSphere: full stack (PostgreSQL, Eureka, API Gateway, 3 microservices, React frontend)
+#   docker compose up --build
+# Frontend: http://localhost:3000  |  Gateway: http://localhost:8000  |  Eureka: http://localhost:8761
+
+x-java-service: &java-service
+  restart: unless-stopped
+  networks: [shopsphere]
+  depends_on:
+    eureka-server:
+      condition: service_healthy
+    postgres:
+      condition: service_healthy
+
+x-common-env: &common-env
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  EUREKA_PREFER_IP: "true"
+  DB_USERNAME: ${POSTGRES_USER:-postgres}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-root}
+  JAVA_TOOL_OPTIONS: "-Xms64m -Xmx320m"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: shopsphere-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [shopsphere]
+
+  eureka-server:
+    build: ./EurekaServer
+    container_name: shopsphere-eureka
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8761/eureka/apps > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    restart: unless-stopped
+    networks: [shopsphere]
+
+  api-gateway:
+    build: ./ApiGateway
+    container_name: shopsphere-gateway
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+    ports:
+      - "8000:8000"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [shopsphere]
+
+  user-service:
+    <<: *java-service
+    build: ./UserService
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/userdb
+      JWT_SECRET: ${JWT_SECRET:-370584aa149d53fcbd5ed19dca9203cb780fd5f405e869c0f5cc60c30cb54f26}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-3600000}
+
+  # Two replicas: Spring Cloud LoadBalancer spreads Gateway and Feign calls across them
+  product-service:
+    <<: *java-service
+    build: ./ProductService
+    deploy:
+      replicas: 2
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/productdb
+
+  order-service:
+    <<: *java-service
+    build: ./OrderService
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/orderdb
+
+  frontend:
+    build: ./frontend
+    container_name: shopsphere-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+    networks: [shopsphere]
+
+networks:
+  shopsphere:
+
+volumes:
+  pgdata:

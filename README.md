@@ -3,6 +3,7 @@
 An e-commerce backend built as **Spring Boot microservices** with Spring Cloud. It has users with JWT login and roles, a product catalog, and orders. The services find each other through **Eureka**, are reached through an **API Gateway**, call each other with **OpenFeign**, are load-balanced with **Spring Cloud LoadBalancer**, and are protected by a **Resilience4j circuit breaker**. A small **React** frontend sits on top, and the whole stack runs with one `docker compose up`.
 
 [![Docker images](https://github.com/sufianabcy/shopsphere-microservices/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/sufianabcy/shopsphere-microservices/actions/workflows/docker-publish.yml)
+[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-littleslup%2Fshopsphere--*-2496ed?logo=docker&logoColor=white)](https://hub.docker.com/u/littleslup)
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-brightgreen)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-Eureka%20%7C%20Gateway%20%7C%20OpenFeign-brightgreen)

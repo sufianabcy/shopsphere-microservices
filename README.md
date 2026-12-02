@@ -2,6 +2,7 @@
 
 An e-commerce backend built as **Spring Boot microservices** with Spring Cloud. It has users with JWT login and roles, a product catalog, and orders. The services find each other through **Eureka**, are reached through an **API Gateway**, call each other with **OpenFeign**, are load-balanced with **Spring Cloud LoadBalancer**, and are protected by a **Resilience4j circuit breaker**. A small **React** frontend sits on top, and the whole stack runs with one `docker compose up`.
 
+[![Docker images](https://github.com/sufianabcy/shopsphere-microservices/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/sufianabcy/shopsphere-microservices/actions/workflows/docker-publish.yml)
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-brightgreen)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-Eureka%20%7C%20Gateway%20%7C%20OpenFeign-brightgreen)
@@ -59,6 +60,7 @@ flowchart LR
 | **API docs** | springdoc-openapi | Swagger UI at `/swagger-ui.html` on each service |
 | **Observability** | Spring Boot Actuator | `/actuator/health` (including the circuit breaker state) and `/actuator/info` |
 | **Containerization** | Docker multi-stage builds, Docker Compose | Maven build stage → JRE runtime as a non-root user, health checks, startup ordering, one Postgres with an init script |
+| **CI/CD** | GitHub Actions, Docker Hub | Every push to `main` builds all 6 images in parallel (matrix) for `linux/amd64` and `linux/arm64` and pushes them to Docker Hub tagged `latest` and the commit SHA, with layer caching |
 | **Frontend** | React 18, Vite, nginx | Login and sign-up, product catalog with ordering, my orders, an admin/manager panel (add products, users list, live load balancer check) |
 | **Configuration** | Environment variables | Database credentials, JWT secret and Eureka URL come from env vars or `.env`, with local defaults |
 
@@ -77,6 +79,26 @@ flowchart LR
 ---
 
 ## Running it
+
+### Option 0: Pull the published images (no build)
+
+The [GitHub Actions workflow](.github/workflows/docker-publish.yml) publishes every service to Docker Hub ([hub.docker.com/u/littleslup](https://hub.docker.com/u/littleslup)):
+
+| Image |
+|---|
+| [`littleslup/shopsphere-eureka-server`](https://hub.docker.com/r/littleslup/shopsphere-eureka-server) |
+| [`littleslup/shopsphere-api-gateway`](https://hub.docker.com/r/littleslup/shopsphere-api-gateway) |
+| [`littleslup/shopsphere-user-service`](https://hub.docker.com/r/littleslup/shopsphere-user-service) |
+| [`littleslup/shopsphere-product-service`](https://hub.docker.com/r/littleslup/shopsphere-product-service) |
+| [`littleslup/shopsphere-order-service`](https://hub.docker.com/r/littleslup/shopsphere-order-service) |
+| [`littleslup/shopsphere-frontend`](https://hub.docker.com/r/littleslup/shopsphere-frontend) |
+
+```bash
+git clone https://github.com/sufianabcy/shopsphere-microservices.git
+cd shopsphere-microservices
+docker compose pull
+docker compose up -d --no-build
+```
 
 ### Option 1: Docker Compose (recommended)
 
@@ -179,6 +201,7 @@ shopsphere-microservices/
 ├── OrderService/        # orders, Feign clients with JWT forwarding
 ├── frontend/            # React + Vite, served by nginx in Docker
 ├── docker/postgres/     # creates one database per service
+├── .github/workflows/   # CI/CD: build and push images to Docker Hub
 ├── docker-compose.yml
 └── .env.example
 ```

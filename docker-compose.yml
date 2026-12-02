@@ -36,6 +36,7 @@ services:
     networks: [shopsphere]
 
   eureka-server:
+    image: ${DOCKERHUB_USER:-littleslup}/shopsphere-eureka-server:latest
     build: ./EurekaServer
     container_name: shopsphere-eureka
     environment:
@@ -52,6 +53,7 @@ services:
     networks: [shopsphere]
 
   api-gateway:
+    image: ${DOCKERHUB_USER:-littleslup}/shopsphere-api-gateway:latest
     build: ./ApiGateway
     container_name: shopsphere-gateway
     environment:
@@ -68,6 +70,7 @@ services:
 
   user-service:
     <<: *java-service
+    image: ${DOCKERHUB_USER:-littleslup}/shopsphere-user-service:latest
     build: ./UserService
     environment:
       <<: *common-env
@@ -78,6 +81,7 @@ services:
   # Two replicas: Spring Cloud LoadBalancer spreads Gateway and Feign calls across them
   product-service:
     <<: *java-service
+    image: ${DOCKERHUB_USER:-littleslup}/shopsphere-product-service:latest
     build: ./ProductService
     deploy:
       replicas: 2
@@ -87,12 +91,14 @@ services:
 
   order-service:
     <<: *java-service
+    image: ${DOCKERHUB_USER:-littleslup}/shopsphere-order-service:latest
     build: ./OrderService
     environment:
       <<: *common-env
       DB_URL: jdbc:postgresql://postgres:5432/orderdb
 
   frontend:
+    image: ${DOCKERHUB_USER:-littleslup}/shopsphere-frontend:latest
     build: ./frontend
     container_name: shopsphere-frontend
     ports:
